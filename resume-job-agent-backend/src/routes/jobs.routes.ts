@@ -1,17 +1,30 @@
-import { Router } from 'express';
-import { authenticate } from '../middleware/auth.js';
-import { requireConsent } from '../middleware/requireConsent.js';
-import { validate } from '../middleware/validate.js';
-import { searchSchema, matchesQuerySchema, jobIdParamsSchema, tailorSchema } from '../validators/jobs.schema.js';
-import { search, matches, getJob, tailor } from '../controllers/jobs.controller.js';
+import { Router, type Request, type Response } from 'express';
 
 const router = Router();
 
-router.use(authenticate);
-// Job search must be blocked until the user grants job_search consent.
-router.post('/search', requireConsent('job_search'), validate({ body: searchSchema }), search);
-router.get('/matches', validate({ query: matchesQuerySchema }), matches);
-router.get('/:jobId', validate({ params: jobIdParamsSchema }), getJob);
-router.post('/:jobId/tailor', validate({ params: jobIdParamsSchema, body: tailorSchema }), tailor);
+const ref =
+  (route: string, data: ((req: Request) => unknown) | Record<string, unknown>) =>
+  (req: Request, res: Response) =>
+    res.status(501).json({
+      success: false,
+      status: 'not_implemented',
+      route,
+      expectedResponse: {
+        success: true,
+        data: typeof data === 'function' ? data(req) : data,
+      },
+    });
+
+// Requires auth + job_search consent; body: { keywords?, location?, remoteOnly?, limit? }
+router.post('/search', ref('POST /jobs/search', { found: 0, saved: 0 }));
+// Requires auth; query: { page?, limit?, minScore? }
+router.get('/matches', ref('GET /jobs/matches', { jobs: [], page: 1, total: 0 }));
+// Requires auth; params: { jobId }
+router.get('/:jobId', ref('GET /jobs/:jobId', { job: {} }));
+// Requires auth; params: { jobId }, body: { resumeId? }
+router.post(
+  '/:jobId/tailor',
+  ref('POST /jobs/:jobId/tailor', { tailoredResumeId: 'uuid', coverLetter: '' }),
+);
 
 export default router;

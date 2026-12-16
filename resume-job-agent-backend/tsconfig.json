@@ -8,8 +8,7 @@
     "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "rewriteRelativeImportExtensions": true
+    "skipLibCheck": true
   },
   "include": ["src/**/*.ts"]
 }

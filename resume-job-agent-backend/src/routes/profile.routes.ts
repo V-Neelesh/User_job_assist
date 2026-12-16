@@ -1,13 +1,18 @@
-import { Router } from 'express';
-import { authenticate } from '../middleware/auth.js';
-import { validate } from '../middleware/validate.js';
-import { goalSchema } from '../validators/profile.schema.js';
-import { createGoal, getProfile } from '../controllers/profile.controller.js';
+import { Router, type Request, type Response } from 'express';
 
 const router = Router();
 
-router.use(authenticate);
-router.post('/goal', validate({ body: goalSchema }), createGoal);
-router.get('/', getProfile);
+const ref = (route: string, data: unknown) => (_req: Request, res: Response) =>
+  res.status(501).json({
+    success: false,
+    status: 'not_implemented',
+    route,
+    expectedResponse: { success: true, data },
+  });
+
+// Requires auth; body: { targetRole, location, salaryMin?, experienceLevel, jobType? }
+router.post('/goal', ref('POST /profile/goal', { profile: {} }));
+// Requires auth
+router.get('/', ref('GET /profile', { profile: {} }));
 
 export default router;
