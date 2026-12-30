@@ -1,9 +1,10 @@
+import './config/env.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
-//import routes from './routes/index.js';
+import routes from './routes/index.ts';
 
 const app = express();
 const allowedOrigins = process.env.CORS_ORIGIN
@@ -33,13 +34,13 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }));
-// app.use('/api/v1', routes);
-// app.use((_req, res) =>
-//   res.status(404).json({
-//     success: false,
-//     error: { message: 'Route not found', details: [] },
-//   }),
-// );
-// app.use(errorHandler);
+app.use('/api/v1', routes);
+app.use((_req, res) =>
+  res.status(404).json({
+    success: false,
+    error: { message: 'Route not found', details: [] },
+  }),
+);
+app.use(errorHandler);
 
 export default app;

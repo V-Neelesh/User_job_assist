@@ -1,0 +1,553 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8b0-91d2-4e5a-b3c1-1234567890ab",
+    "name": "AI Resume & Job Agent Backend",
+    "description": "Complete Postman collection for resume-job-agent-backend (/api/v1). Start from Folder 0 and Folder 1; post-response scripts automatically save accessToken, resumeId, questionId, rewrittenResumeId, jobId, applicationId, sessionId, and runId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "email", "value": "postman.test@example.com", "type": "string" },
+    { "key": "password", "value": "Password123!", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "resumeId", "value": "", "type": "string" },
+    { "key": "questionId", "value": "summary_metrics", "type": "string" },
+    { "key": "rewrittenResumeId", "value": "", "type": "string" },
+    { "key": "jobId", "value": "", "type": "string" },
+    { "key": "applicationId", "value": "", "type": "string" },
+    { "key": "sessionId", "value": "", "type": "string" },
+    { "key": "runId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "POST Register User",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Neelesh Test\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Login (Auto-saves accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login returned 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Current User (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Profile Goal",
+      "item": [
+        {
+          "name": "POST Save Career Goal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRole\": \"Backend Node.js Developer\",\n  \"location\": \"Hyderabad\",\n  \"experienceLevel\": \"junior\",\n  \"salaryMin\": 600000,\n  \"jobType\": \"full-time\"\n}"
+            },
+            "url": "{{baseUrl}}/profile/goal"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Profile & Goal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/profile"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Resume Pipeline",
+      "item": [
+        {
+          "name": "POST Upload Resume (Select a PDF/DOCX file first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.resumeId) {",
+                  "  pm.collectionVariables.set('resumeId', json.data.resumeId);",
+                  "  pm.collectionVariables.set('rewrittenResumeId', json.data.resumeId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "resume",
+                  "type": "file",
+                  "src": [],
+                  "description": "Choose any .pdf or .docx resume (max 5 MB)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resume/upload"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Resume Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{resumeId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Analyze Resume",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{resumeId}}/analyze"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Clarifying Questions (Auto-saves questionId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && Array.isArray(json.data.questions) && json.data.questions.length > 0) {",
+                  "  pm.collectionVariables.set('questionId', json.data.questions[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{resumeId}}/questions"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Save Grounded Answers",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": [\n    {\n      \"id\": \"{{questionId}}\",\n      \"answer\": \"Built Node.js and TypeScript REST APIs with MySQL integration.\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/resume/{{resumeId}}/answers"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Rewrite Resume (Auto-saves rewrittenResumeId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.newResumeId) {",
+                  "  pm.collectionVariables.set('rewrittenResumeId', json.data.newResumeId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{resumeId}}/rewrite"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Resume Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{resumeId}}/versions"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Download Rewritten Resume PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/resume/{{rewrittenResumeId}}/download?format=pdf"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Consent & Job Search",
+      "item": [
+        {
+          "name": "GET Current Consents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/consent"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Grant Job Search Consent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"granted\": true\n}"
+            },
+            "url": "{{baseUrl}}/consent/job-search"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Search Jobs (Auto-saves jobId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && Array.isArray(json.data.jobs) && json.data.jobs.length > 0) {",
+                  "  pm.collectionVariables.set('jobId', json.data.jobs[0].jobId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keywords\": [\"Node.js\", \"TypeScript\"],\n  \"limit\": 5\n}"
+            },
+            "url": "{{baseUrl}}/jobs/search"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Ranked Job Matches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jobs/matches?page=1&limit=10"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Job Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jobs/{{jobId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Tailor Resume / Cover Letter for Job",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": \"{{rewrittenResumeId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/jobs/{{jobId}}/tailor"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Applications (Human-in-the-Loop)",
+      "item": [
+        {
+          "name": "POST Grant Auto-Apply Consent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"granted\": true,\n  \"mode\": \"link\"\n}"
+            },
+            "url": "{{baseUrl}}/consent/auto-apply"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Prepare Application Draft (Auto-saves applicationId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.applicationId) {",
+                  "  pm.collectionVariables.set('applicationId', json.data.applicationId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"resumeId\": \"{{rewrittenResumeId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/applications/prepare"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Approve Application",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/applications/{{applicationId}}/approve"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Submit Approved Application",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/applications/{{applicationId}}/submit"
+          },
+          "response": []
+        },
+        {
+          "name": "GET List Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/applications?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Update Application Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interview\"\n}"
+            },
+            "url": "{{baseUrl}}/applications/{{applicationId}}/status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Agentic AI (Gemini Loop)",
+      "item": [
+        {
+          "name": "POST Agent Chat (New Session, Auto-saves sessionId & runId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.sessionId) pm.collectionVariables.set('sessionId', json.data.sessionId);",
+                  "  if (json.data.runId) pm.collectionVariables.set('runId', json.data.runId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Review my career goal and suggest matching roles.\"\n}"
+            },
+            "url": "{{baseUrl}}/agent/chat"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Agent Chat Follow-up (Same Session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.runId) {",
+                  "  pm.collectionVariables.set('runId', json.data.runId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"message\": \"Show my top job matches and summarize the missing skills.\"\n}"
+            },
+            "url": "{{baseUrl}}/agent/chat"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Inspect Agent Run Trace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/agent/runs/{{runId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "GET List Agent Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/agent/sessions"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Agent Session Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/agent/sessions/{{sessionId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Agent Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/agent/sessions/{{sessionId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Cleanup",
+      "item": [
+        {
+          "name": "DELETE My Account & Data",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
